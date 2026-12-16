@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="${title} + ' · jstack CS'">jstack CS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&amp;display=swap">
+  <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<header th:fragment="top" class="top">
+  <div class="top-in">
+    <a th:href="@{/}" class="logo">
+      <span class="logo-mark">J</span>
+      <span><b>jstack</b><small>CS 보드</small></span>
+    </a>
+    <div class="spacer"></div>
+    <div class="me" th:if="${me != null}">
+      <span class="avatar" th:text="${#strings.substring(me.name, 0, 1)}">나</span>
+      <span th:text="${me.name}">이름</span>
+      <form th:action="@{/logout}" method="post">
+        <button type="submit" class="btn btn-text">로그아웃</button>
+      </form>
+    </div>
+  </div>
+</header>
+</body>
+</html>

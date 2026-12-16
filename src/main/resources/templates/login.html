@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('로그인')}"></head>
+<body>
+<div class="login">
+  <section class="login-side">
+    <div class="logo" style="color:#fff">
+      <span class="logo-mark" style="background:#fff;color:#111418">J</span>
+      <span><b>jstack</b><small style="color:#A9B0BA">CS 보드</small></span>
+    </div>
+    <div style="font-size:34px;font-weight:700;line-height:1.35">Gmail로 들어온 CS를<br>한 보드에서 끝까지.</div>
+    <p>고객 메일과 처리 기록이 들어 있는 화면이라 허가된 계정만 들어올 수 있어요.</p>
+  </section>
+
+  <section class="login-main">
+    <form class="login-card" th:action="@{/login}" method="post">
+      <div>
+        <h1 style="font-size:26px">로그인</h1>
+        <div class="muted" style="margin-top:6px">회사 이메일과 비밀번호</div>
+      </div>
+
+      <div class="flash flash-err" th:if="${param.error}">이메일 또는 비밀번호가 맞지 않아요. 5번 틀리면 15분 동안 잠겨요.</div>
+      <div class="flash flash-err" th:if="${param.locked}">로그인을 여러 번 틀려서 잠겼어요. 15분 뒤에 다시 시도하세요.</div>
+      <div class="flash flash-ok" th:if="${param.logout}">로그아웃했어요.</div>
+      <div class="flash flash-err" th:if="${param.expired}">다른 곳에서 로그인해서 이 세션이 끝났어요.</div>
+
+      <div class="field">
+        <label for="email">회사 이메일</label>
+        <input class="input" id="email" name="email" type="email" autocomplete="username" required autofocus>
+      </div>
+      <div class="field">
+        <label for="password">비밀번호</label>
+        <input class="input" id="password" name="password" type="password" autocomplete="current-password" required>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">로그인</button>
+      <div class="muted">30분 동안 움직임이 없으면 자동으로 로그아웃돼요.</div>
+    </form>
+  </section>
+</div>
+</body>
+</html>

@@ -1,0 +1,58 @@
+spring:
+  application:
+    name: jstack-cs-board
+  config:
+    import: optional:file:./application-local.yml   # 실제 값은 여기에(커밋 안 함)
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:cs_board}?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
+    username: ${DB_USER:cs_board}
+    password: ${DB_PASSWORD:}
+  jpa:
+    hibernate:
+      ddl-auto: none          # 스키마는 Flyway(db/migration)가 관리
+    open-in-view: true
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: Asia/Seoul
+  flyway:
+    enabled: true
+  jackson:
+    time-zone: Asia/Seoul
+  thymeleaf:
+    cache: false
+
+server:
+  port: ${PORT:8090}
+  servlet:
+    session:
+      timeout: 30m            # 30분 동안 움직임 없으면 세션 만료
+      cookie:
+        http-only: true
+        same-site: lax
+        secure: ${COOKIE_SECURE:false}   # HTTPS 뒤에 두면 true
+
+csboard:
+  zone: Asia/Seoul
+  api:
+    token: ${CSBOARD_API_TOKEN:}   # 메일 수집기·플레이북이 /api/** 를 부를 때 쓰는 키 (비면 /api 전부 거부)
+  admin:                           # 회원이 0명일 때만 최초 관리자 생성
+    email: ${CSBOARD_ADMIN_EMAIL:}
+    password: ${CSBOARD_ADMIN_PASSWORD:}
+    name: ${CSBOARD_ADMIN_NAME:관리자}
+  login:
+    max-failures: 5
+    lock-duration: 15m
+  assign:
+    auto-on-ingest: true           # 메일이 들어오면 바로 담당자 추천·배정
+  mail:
+    poll-enabled: false            # true 면 MailSource 를 주기적으로 호출
+    poll-interval-ms: 300000
+  playbook:
+    # 비워 두면 실행 기록만 만들고 jstack 쪽 보고(/api/runs/{id}/report)를 기다린다.
+    # 예) ["claude", "-p", "/jstack cs {keyword}"]
+    #     {ticketId} {runId} {keyword} 가 치환된다. 셸을 거치지 않고 인자 그대로 넘긴다.
+    command: []
+    work-dir: ${user.home}
+    report-base-url: http://localhost:${server.port}
+    log-dir: ./logs

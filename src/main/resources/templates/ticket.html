@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- 보드 위에 오른쪽에서 밀려 나오는 상세 패널. board.html 에서 ?t={id} 일 때 끼워 넣는다. -->
+<div th:fragment="drawer" class="drawer-wrap"
+     th:with="st=${t.status.name()}, q=${question}">
+  <a class="drawer-backdrop" th:href="@{/}" aria-label="상세 닫기"></a>
+
+  <aside class="drawer" aria-label="요청 상세">
+    <div class="drawer-head">
+      <span class="lbl" style="margin:0">요청 상세</span>
+      <a class="icon-btn" th:href="@{/}" aria-label="닫기">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </a>
+    </div>
+
+    <div class="flash flash-ok" th:if="${message}" th:text="${message}"></div>
+    <div class="flash flash-err" th:if="${error}" th:text="${error}"></div>
+
+    <div class="steps" aria-label="처리 단계">
+      <div th:each="name, i : ${ {'접수','분류','확인','작업','답변'} }"
+           th:classappend="${i.index <= stepAt ? 'on' : ''} + ' ' + ${i.index == stepAt ? 'now' : ''}">
+        <i></i><span th:text="${name}"></span>
+      </div>
+    </div>
+
+    <div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px">
+        <span class="tag" th:classappend="'type-' + ${t.csType == null ? 'none' : t.csType}"
+              th:text="${t.csType == null} ? '미분류' : ('유형 ' + ${t.csType})">유형</span>
+        <span class="tag tag-urgent" th:if="${t.urgent}">긴급</span>
+        <span class="tag" th:text="${t.status.label}">상태</span>
+      </div>
+      <h2 class="drawer-title" th:text="${t.subject}">제목</h2>
+      <div class="muted">
+        <span th:text="${t.fromName != null} ? ${t.fromName} + ' <' + ${t.fromAddress} + '>' : ${t.fromAddress}"></span>
+      </div>
+      <div class="muted" style="margin-top:2px">
+        받은 시각 <span th:text="${#temporals.format(t.receivedAt, 'yyyy.MM.dd HH:mm')}"></span>
+        · 프로젝트 <span th:text="${t.projectName != null} ? ${t.projectName} : '미정'"></span>
+        <span th:if="${t.assignee != null}" th:text="' · 담당 ' + ${t.assignee.name}"></span>
+      </div>
+    </div>
+
+    <!-- ================= 플레이북 질문 (⏸) ================= -->
+    <form th:if="${q != null}" class="qbox" th:classappend="${q.isKind('halt')} ? 'qbox-halt' : 'qbox-ask'"
+          th:action="@{/tickets/{id}/questions/{qid}/answer(id=${t.id},qid=${q.q().id})}" method="post">
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <span class="tag" th:classappend="${q.isKind('halt')} ? 'tag-urgent' : 'tag-warn'"
+              th:text="${q.isKind('halt')} ? '멈춤' : (${q.isKind('confirm')} ? '진행 확인' : (${q.isKind('sql')} ? 'SQL 실행' : (${q.isKind('check')} ? '8888 확인' : '질문')))">질문</span>
+        <span class="muted" th:text="${q.q().step != null} ? ${q.q().step} + '단계 · ' + ${q.waiting()} + ' 기다리는 중' : ${q.waiting()} + ' 기다리는 중'"></span>
+      </div>
+      <div class="q-title" th:text="${q.q().title}">질문</div>
+      <div class="q-body" th:if="${q.body().body() != null}" th:text="${q.body().body()}"></div>
+      <div class="mono-box" th:if="${q.body().list() != null}" th:text="${q.body().list()}"></div>
+
+      <!-- confirm: 4단계 판정표 -->
+      <th:block th:if="${q.isKind('confirm')}">
+        <div class="lbl" style="margin:4px 0 0">요청 항목 · 유형 판정</div>
+        <div class="item-card" th:each="it : ${q.body().items()}">
+          <div style="display:flex;gap:8px;align-items:flex-start">
+            <span class="tag" th:text="${it.type()}">B</span>
+            <b style="font-size:14px;line-height:1.5" th:text="${it.text()}">항목</b>
+          </div>
+          <dl class="kv">
+            <dt>근거</dt><dd th:text="${it.where() != null} ? ${it.where()} : '-'"></dd>
+            <dt>수정 파일</dt><dd class="break" th:text="${it.files() != null} ? ${it.files()} : '-'"></dd>
+            <dt>작업</dt><dd th:text="${it.who() != null} ? ${it.who()} : '-'"></dd>
+          </dl>
+        </div>
+        <div class="muted" th:if="${q.body().split() != null}" th:text="'worker 나누기 · ' + ${q.body().split()}"></div>
+      </th:block>
+
+      <!-- sql: C 유형 -->
+      <th:block th:if="${q.isKind('sql')}">
+        <div class="code-card" th:each="s, i : ${q.body().sql()}">
+          <div class="code-head">
+            <span th:text="${s.label()}">SQL</span>
+            <button type="button" class="btn btn-text" th:attr="data-copy=${'sql-' + i.index}">복사</button>
+          </div>
+          <pre th:id="'sql-' + ${i.index}" th:text="${s.code()}"></pre>
+        </div>
+        <div class="muted">되돌리기 SQL은 만들지 않아요. 확인용 SELECT 결과로 직접 만든 뒤 변경 SQL을 운영 DB에서 실행하고, 결과를 보고 눌러 주세요.</div>
+      </th:block>
+
+      <!-- check: 8단계 -->
+      <th:block th:if="${q.isKind('check')}">
+        <a class="url-row" th:each="u : ${q.body().urls()}" th:href="${u.url()}" target="_blank" rel="noopener">
+          <b th:text="${u.item()}">항목</b><span th:text="${u.url()}">http://localhost:8888/</span>
+        </a>
+      </th:block>
+
+      <!-- ask / halt: 선택지 -->
+      <fieldset class="options" th:if="${q.body().hasOptions()}">
+        <legend class="sr">선택지</legend>
+        <label class="opt" th:each="o, i : ${q.body().options()}">
+          <input type="radio" name="option" th:value="${i.index}" required>
+          <span><b th:text="${o.label()}">선택</b><small th:if="${o.hint() != null}" th:text="${o.hint()}"></small></span>
+        </label>
+      </fieldset>
+
+      <!-- 고칠 점: confirm / check -->
+      <div class="field" th:if="${q.isKind('confirm') or q.isKind('check')}">
+        <label th:for="'fix-' + ${q.q().id}">고칠 점 (있을 때만)</label>
+        <textarea th:id="'fix-' + ${q.q().id}" name="text" maxlength="900"
+                  th:placeholder="${q.isKind('confirm')} ? '예) 2번은 A가 아니라 B 변경이에요' : '예) 제목 끝 마침표를 빼 주세요'"></textarea>
+      </div>
+
+      <div class="q-actions">
+        <button type="submit" class="btn btn-primary btn-block" name="action" value="proceed"
+                th:text="${q.body().proceedLabel() != null} ? ${q.body().proceedLabel()} : (${q.isKind('confirm')} ? '진행하기' : (${q.isKind('sql')} ? 'SQL 실행함' : (${q.isKind('check')} ? '8888에서 확인함' : (${q.body().hasOptions()} ? '고른 대로 진행' : '정리했어요 · 다시 시작'))))">진행하기</button>
+        <button th:if="${q.isKind('confirm') or q.isKind('check')}" type="submit" class="btn btn-soft" name="action" value="fix"
+                formnovalidate
+                th:text="${q.isKind('confirm')} ? '고칠 점 보내고 다시 판정' : '고칠 점 보내고 5단계로'">고칠 점 보내기</button>
+      </div>
+    </form>
+
+    <!-- ================= 단계별 안내 (질문 없을 때) ================= -->
+    <th:block th:if="${q == null}">
+      <form th:if="${st == 'RECEIVED' and t.assignee == null}" th:action="@{/tickets/{id}/ai-assign(id=${t.id})}" method="post">
+        <button class="btn btn-primary btn-block" type="submit">AI로 담당자 배정</button>
+      </form>
+      <form th:if="${st == 'RECEIVED' and t.assignee != null}" th:action="@{/tickets/{id}/playbook(id=${t.id})}" method="post">
+        <button class="btn btn-primary btn-block" type="submit">플레이북 실행</button>
+      </form>
+      <div class="flash flash-ok" th:if="${st == 'CLASSIFYING' or st == 'WORKING' or st == 'CONFIRMING'}">
+        플레이북 진행 중 · <span th:text="${t.currentStep != null} ? ${t.currentStep} + '단계' : ''"></span>
+        <span th:text="${t.stepNote != null} ? ' · ' + ${t.stepNote} : ''"></span>
+      </div>
+    </th:block>
+
+    <div class="lbl" style="margin-bottom:-8px">Gmail 원문</div>
+    <!-- 고객이 쓴 글: th:text 로만 출력 (HTML 해석 금지) -->
+    <div class="mail-body" th:text="${t.body}">본문</div>
+
+    <!-- ================= 답변 칸: 결과물 ================= -->
+    <section class="result" th:if="${lastRun != null and lastRun.mailDraft != null and (st == 'ANSWERING' or st == 'DONE')}">
+      <div class="result-head">
+        <span class="lbl" style="margin:0">완료 메일 초안</span>
+        <button type="button" class="btn btn-text" data-copy="mail-draft">메일 초안 복사</button>
+      </div>
+      <div id="mail-draft" class="draft-text" th:text="${lastRun.mailDraft}"></div>
+      <div class="result-line" th:if="${lastRun.commitLog != null}"><b>커밋 로그</b> · <span th:text="${lastRun.commitLog}"></span></div>
+      <div class="result-line" th:if="${lastRun.svnStatus != null}"><b>커밋할 파일 · svn status</b></div>
+      <div class="mono-box" th:if="${lastRun.svnStatus != null}" th:text="${lastRun.svnStatus}"></div>
+      <div class="muted" th:if="${st == 'ANSWERING'}">커밋과 메일 발송은 직접 해요. 끝나면 아래 버튼으로 완료로 옮겨요.</div>
+    </section>
+
+    <form th:if="${st == 'ANSWERING'}" th:action="@{/tickets/{id}/sent(id=${t.id})}" method="post">
+      <button class="btn btn-primary btn-block" type="submit">커밋·발송 끝냄</button>
+    </form>
+    <form th:if="${st == 'ANSWERING'}" th:action="@{/tickets/{id}/playbook(id=${t.id})}" method="post">
+      <button class="btn btn-soft" style="width:100%" type="submit">플레이북 다시 실행</button>
+    </form>
+
+    <th:block th:if="${st == 'DONE'}">
+      <div class="flash flash-ok">
+        <span th:text="${t.completionMethod != null and t.completionMethod.name() == 'MANUAL'} ? '수동 완료' : '커밋·발송 끝냄'"></span>
+        · <span th:text="${t.completedByName}"></span>
+        · <span th:text="${#temporals.format(t.completedAt, 'MM.dd HH:mm')}"></span>
+        <div th:if="${t.completionMemo != null}" th:text="${t.completionMemo}" style="margin-top:4px"></div>
+      </div>
+      <form th:action="@{/tickets/{id}/reopen(id=${t.id})}" method="post">
+        <button class="btn btn-line" style="width:100%" type="submit">다시 열기</button>
+      </form>
+    </th:block>
+
+    <!-- ================= 실행 기록 ================= -->
+    <details th:if="${lastRun != null}" th:open="${lastRun.running}">
+      <summary th:text="'플레이북 실행 #' + ${lastRun.id} + ' · ' + ${lastRun.status.label}">실행</summary>
+      <div class="muted">
+        <span th:text="${#temporals.format(lastRun.startedAt, 'MM.dd HH:mm')}"></span>
+        <span th:if="${lastRun.finishedAt != null}" th:text="' ~ ' + ${#temporals.format(lastRun.finishedAt, 'HH:mm')}"></span>
+        <span th:if="${lastRun.verdict != null}" th:text="' · 판정 ' + ${lastRun.verdict}"></span>
+        <span th:if="${lastRun.loops != null}" th:text="' · 되돌림 ' + ${lastRun.loops} + '회'"></span>
+      </div>
+      <div class="flash flash-err" th:if="${lastRun.failureReason != null}" th:text="${lastRun.failureReason}" style="margin-top:8px"></div>
+      <table th:if="${!lastRun.steps.isEmpty()}" style="margin-top:8px">
+        <thead><tr><th>단계</th><th>이름</th><th>상태</th></tr></thead>
+        <tbody>
+        <tr th:each="s : ${lastRun.steps}">
+          <td th:text="${s.stepNo}">1</td>
+          <td><span th:text="${s.name}"></span><div class="muted" th:if="${s.substitute != null}" th:text="'대체: ' + ${s.substitute}"></div></td>
+          <td th:text="${s.statusLabel}">완료</td>
+        </tr>
+        </tbody>
+      </table>
+      <form th:if="${lastRun.running}" th:action="@{/tickets/{id}/runs/{rid}/cancel(id=${t.id},rid=${lastRun.id})}" method="post" style="margin-top:8px">
+        <button class="btn btn-danger" type="submit">멈춘 실행 정리</button>
+      </form>
+    </details>
+
+    <!-- ================= 담당자 · 기타 ================= -->
+    <form th:if="${st != 'DONE'}" th:action="@{/tickets/{id}/assign(id=${t.id})}" method="post" class="row">
+      <div class="field">
+        <label for="memberId">담당자</label>
+        <select id="memberId" name="memberId">
+          <option th:each="m : ${members}" th:value="${m.id}" th:text="${m.name}"
+                  th:selected="${t.assignee != null and t.assignee.id == m.id}"></option>
+        </select>
+      </div>
+      <button class="btn btn-line" type="submit">바꾸기</button>
+    </form>
+
+    <details th:if="${st == 'RECEIVED' or st == 'ANSWERING'}">
+      <summary>다른 사람이 처리했나요? 수동 완료</summary>
+      <form th:action="@{/tickets/{id}/manual-complete(id=${t.id})}" method="post" style="display:flex;flex-direction:column;gap:12px;margin-top:8px">
+        <div class="field">
+          <label for="completedByName">처리한 사람</label>
+          <input class="input" id="completedByName" name="completedByName" maxlength="100" th:placeholder="${me.name} + ' (비우면 나)'">
+        </div>
+        <div class="field">
+          <label for="memo">메모</label>
+          <textarea id="memo" name="memo" maxlength="900" placeholder="어떻게 처리됐는지 한 줄"></textarea>
+        </div>
+        <button class="btn btn-line" type="submit">완료 처리</button>
+      </form>
+    </details>
+
+    <form th:action="@{/tickets/{id}/urgent(id=${t.id})}" method="post">
+      <button class="btn btn-text" type="submit" th:text="${t.urgent} ? '긴급 해제' : '긴급으로 표시'"></button>
+    </form>
+
+    <details>
+      <summary>기록</summary>
+      <ul class="hist">
+        <li th:each="h : ${history}">
+          <time th:text="${#temporals.format(h.createdAt, 'MM.dd HH:mm')}"></time>
+          <div>
+            <b th:text="${h.action.label}"></b> · <span th:text="${h.actorName}"></span>
+            <div class="muted" th:if="${h.memo != null}" th:text="${h.memo}"></div>
+          </div>
+        </li>
+      </ul>
+    </details>
+  </aside>
+</div>
+</body>
+</html>

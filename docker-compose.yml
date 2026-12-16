@@ -1,0 +1,23 @@
+# 테스트용 MySQL. scripts/run-local.sh 가 띄운다.
+# 맥에 이미 MySQL(3306)이 있어도 겹치지 않게 3307 로 연다.
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: cs_board
+      MYSQL_USER: cs_board
+      MYSQL_PASSWORD: cs_board_local
+      MYSQL_ROOT_PASSWORD: root_local
+      TZ: Asia/Seoul
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci"]
+    ports:
+      - "3307:3306"
+    volumes:
+      - cs_board_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-ucs_board", "-pcs_board_local"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+volumes:
+  cs_board_data:

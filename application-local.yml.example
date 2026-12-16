@@ -1,0 +1,16 @@
+# application-local.yml 로 복사해서 쓴다 (커밋하지 않음)
+spring:
+  datasource:
+    url: jdbc:mysql://localhost:3307/cs_board?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
+    password: cs_board_local
+
+csboard:
+  api:
+    token: 여기에-긴-무작위-문자열      # openssl rand -hex 32
+  admin:
+    email: me@example.com
+    password: 처음-로그인할-비밀번호
+    name: 황준성
+  playbook:
+    command: []                       # 예) ["herdr", "run", "claude", "/jstack cs {keyword}"]
+    work-dir: C:/Users/HJS

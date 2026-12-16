@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('보드')}"></head>
+<body>
+<header th:replace="~{fragments/header :: top}"></header>
+
+<main class="wrap">
+  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px">
+    <div>
+      <h1>CS 처리 현황</h1>
+      <div class="muted" style="margin-top:4px">메일 찾기 → 프로젝트·유형 분류 → 진행 확인(B·C) → 작업·로컬 확인 → 완료 메일</div>
+    </div>
+    <span class="tag" th:text="'전체 ' + ${total}">전체 0</span>
+  </div>
+
+  <div class="flash flash-ok" th:if="${message != null and t == null}" th:text="${message}"></div>
+  <div class="flash flash-err" th:if="${error != null and t == null}" th:text="${error}"></div>
+
+  <div class="stats">
+    <div class="stat"><b th:text="${nNew}">0</b><span>분류 전·중 요청</span></div>
+    <div class="stat"><b style="color:#9A4A06" th:text="${nMine}">0</b><span>내 확인이 필요한 것</span></div>
+    <div class="stat"><b style="color:#B42318" th:text="${nUrgent}">0</b><span>긴급 · 완료 전</span></div>
+    <div class="stat"><b style="color:#0F6B5C" th:text="${nAnswer}">0</b><span>커밋·발송 기다림</span></div>
+  </div>
+
+  <div class="board-scroll">
+    <div class="board">
+      <section class="col" th:each="col : ${columns}">
+        <div class="col-head">
+          <span class="dot" th:style="'background:' + ${col.dot()}"></span>
+          <h2 th:text="${col.name()}">칸</h2>
+          <span class="muted" style="font-weight:600" th:text="${col.count}">0</span>
+          <span class="spacer"></span>
+          <span class="muted" style="font-size:12px" th:text="${col.hint()}"></span>
+        </div>
+
+        <div class="empty" th:if="${col.cards().isEmpty()}">없음</div>
+
+        <a class="card" th:each="c : ${col.cards()}" th:with="t2=${c.t()}"
+           th:classappend="${c.selected()} ? 'card-on' : ''"
+           th:href="@{/(t=${t2.id})}">
+          <div style="display:flex;flex-wrap:wrap;gap:6px">
+            <span class="tag" th:classappend="'type-' + ${t2.csType == null ? 'none' : t2.csType}"
+                  th:text="${t2.csType == null} ? '미분류' : (${t2.csType == 'A'} ? 'A 문구·파일' : (${t2.csType == 'B'} ? 'B 시스템' : (${t2.csType == 'C'} ? 'C DB' : ${t2.csType})))">미분류</span>
+            <span class="tag tag-urgent" th:if="${t2.urgent}">긴급</span>
+            <span class="tag" th:if="${c.hasFlag()}" th:classappend="${c.flagClass()}" th:text="${c.flag()}">질문</span>
+            <span class="tag" th:if="${t2.completionMethod != null}"
+                  th:text="${t2.completionMethod.name() == 'MANUAL'} ? '수동 완료' : '완료'">완료</span>
+          </div>
+          <div class="card-title" th:text="${t2.subject}">제목</div>
+          <div class="card-meta">
+            <span class="from" th:text="${t2.projectName != null} ? ${t2.projectName} + ' · ' + ${t2.fromAddress} : ${t2.fromAddress}">보낸 사람</span>
+            <span th:text="${#temporals.format(t2.receivedAt, 'MM.dd HH:mm')}">12.16 19:40</span>
+          </div>
+          <div class="card-foot" th:classappend="${c.hasFlag() or t2.status.name() == 'CONFIRMING' or t2.status.name() == 'ANSWERING'} ? 'foot-warn' : ''">
+            <span th:if="${t2.currentStep != null and t2.status.name() != 'DONE'}" th:text="${t2.currentStep} + '단계 · '"></span>
+            <span th:text="${t2.stepNote != null} ? ${t2.stepNote} : (${t2.assignee != null} ? '담당 ' + ${t2.assignee.name} + ' · 시작 전' : '담당자 배정 전')"></span>
+          </div>
+        </a>
+      </section>
+    </div>
+  </div>
+</main>
+
+<th:block th:if="${t != null}">
+  <div th:replace="~{ticket :: drawer}"></div>
+</th:block>
+
+<script>
+  // 복사 버튼: data-copy="복사할 요소 id"
+  document.querySelectorAll('[data-copy]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var el = document.getElementById(btn.getAttribute('data-copy'));
+      if (!el || !navigator.clipboard) return;
+      navigator.clipboard.writeText(el.innerText).then(function () {
+        var old = btn.textContent; btn.textContent = '복사됨';
+        setTimeout(function () { btn.textContent = old; }, 1500);
+      });
+    });
+  });
+  // Esc 로 상세 닫기
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && document.querySelector('.drawer')) { location.href = '/'; }
+  });
+</script>
+</body>
+</html>

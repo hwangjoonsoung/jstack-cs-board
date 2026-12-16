@@ -4,6 +4,5 @@ out/
 .idea/
 *.iml
 logs/
-application-local.yml
 .env
 .DS_Store

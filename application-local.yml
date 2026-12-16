@@ -1,0 +1,21 @@
+# 테스트용 값 (커밋 안 됨). 실사용 때는 DB 계정·키·관리자 비밀번호를 바꾼다.
+spring:
+  datasource:
+    url: jdbc:mysql://localhost:3307/cs_board?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
+    username: cs_board
+    password: cs_board_local
+
+csboard:
+  api:
+    token: 7eef5c132a3e549ac9ad831b91abb0a62addbef166d5b5eb
+  admin:
+    email: admin@jstack.local
+    password: test1234!
+    name: 황준성
+  dev:
+    seed-samples: true          # CS 건이 하나도 없으면 예시 메일 4통을 넣는다
+  playbook:
+    # 테스트용 가짜 플레이북: 분류 → (B·C 진행 확인) → 작업 → (SQL/8888 확인) → 답변 순서로 보드와 주고받는다.
+    # 실제 jstack 을 붙일 때 이 줄을 바꾼다.
+    command: ["bash", "scripts/fake-playbook.sh", "{ticketId}", "{keyword}"]
+    work-dir: .
